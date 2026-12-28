@@ -3,115 +3,157 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f6f7f7">
+  <meta name="theme-color" content="#FFF6EB">
+  <meta name="apple-mobile-web-app-title" content="Handla">
   <link rel="manifest" href="./app.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="stylesheet" href="./style.css">
   <script src="./app.js" defer></script>
-  <title>Inköpslista</title>
+  <title>Handla</title>
 </head>
 <body>
-  <header class="masthead">
-    <div class="wrap masthead-inner">
-      <h1>Inköpslista</h1>
-      <p id="offline" role="status"></p>
-    </div>
-  </header>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 10v10h16V10M3 9l2-5h14l2 5v2a2 2 0 0 1-4 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2 2 0 0 1-4 0V9Zm0 0h18m-11 11v-5h4v5"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 3C10 3 4 7 4 13a6 6 0 0 0 6 6c6 0 10-6 10-16ZM3 21l11-11"/></symbol>
+    <symbol id="i-milk" viewBox="0 0 24 24"><path d="M7 3h8v4l3 4v10H6V7h9M6 11h12M6 7l1-4"/></symbol>
+    <symbol id="i-fish" viewBox="0 0 24 24"><path d="M16 12c-4-6-10-6-14 0 4 6 10 6 14 0Zm0 0 6-5v10l-6-5ZM7 11h.01"/></symbol>
+    <symbol id="i-jar" viewBox="0 0 24 24"><path d="M6 3h12v4H6zM7 7v2l-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8l-2-2V7M5 13h14"/></symbol>
+    <symbol id="i-bread" viewBox="0 0 24 24"><path d="M5 20v-9a3 3 0 0 1-2-3c0-3 4-5 9-5s9 2 9 5a3 3 0 0 1-2 3v9H5Z"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3m-6 16 3-3 3 3M4 10l4-.8L7 5m13 9-4 .8 1 4.2m3-9-4-.8 1-4.2M4 14l4 .8-1 4.2"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l2 13H3L5 8Zm4 1V6a3 3 0 0 1 6 0v3m-6 6 2 2 4-4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 14v6h16v-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-bottle" viewBox="0 0 24 24"><path d="M9 3h6v5l3 4v8a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-8l3-4V3Zm0 5h6M6 14h12"/></symbol>
+  </svg>
 
-  <main class="wrap">
-    <div class="store-bar">
-      <div class="store-field">
-        <label for="store">Butik</label>
-        <select id="store"></select>
-      </div>
-      <button type="button" class="secondary" id="manage-route">Butiksvarv</button>
-    </div>
+  <div class="app">
+    <div class="app-scroll" id="app-scroll">
+      <header class="masthead wrap">
+        <h1>Handla<span aria-hidden="true">.</span></h1>
+        <p id="offline" role="status"></p>
+      </header>
 
-    <p id="error" class="error" role="alert" hidden></p>
-
-    <div class="workspace">
-      <form class="composer" id="add">
-        <label class="visually-hidden" for="name">Lägg till vara</label>
-        <div class="add-row">
-          <input id="name" placeholder="Sök eller skriv en vara" maxlength="120" autocomplete="off" enterkeyhint="done" required>
-          <button type="submit" class="add-button"><span aria-hidden="true">+</span> Lägg till</button>
-        </div>
-        <ul id="suggestions" aria-label="Varuförslag" hidden></ul>
-        <div class="composer-options">
-          <details class="category-field">
-            <summary><span id="category-summary">Utan avdelning</span></summary>
-            <label class="visually-hidden" for="category">Avdelning</label>
-            <select id="category"></select>
-          </details>
-          <button type="button" class="secondary import-button" id="open-import">Klistra in lista</button>
-        </div>
-      </form>
-
-      <div class="shopping-list">
-        <section class="list-section" aria-labelledby="list-title">
-          <div class="list-header">
-            <div class="list-heading">
-              <h2 id="list-title" tabindex="-1">Kvar att plocka</h2>
-              <p id="count" role="status"></p>
-            </div>
-            <div id="progress-ring" aria-hidden="true" hidden></div>
+      <main class="wrap">
+        <section class="store-card card" aria-labelledby="store-label">
+          <div class="store-tile"><svg class="icon" aria-hidden="true"><use href="#i-store"/></svg></div>
+          <div class="store-info">
+            <label id="store-label" for="store">Din butik</label>
+            <strong id="store-current"></strong>
           </div>
-          <progress id="progress" aria-label="Varor plockade" hidden></progress>
+          <div class="store-switch">
+            <span aria-hidden="true">Byt <svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></span>
+            <select id="store"></select>
+          </div>
+          <button type="button" class="store-route" id="manage-route">Butiksvarv</button>
+        </section>
+
+        <p id="error" class="error" role="alert" hidden></p>
+
+        <section class="progress-card" aria-labelledby="progress-title">
+          <h2 id="progress-title">Ditt butiksvarv</h2>
+          <div class="progress-line"><p id="count" role="status"></p><span id="percent"></span></div>
+          <progress id="progress" aria-label="Varor plockade"></progress>
+        </section>
+
+        <section aria-labelledby="list-title">
+          <div class="list-header">
+            <h2 id="list-title" tabindex="-1">Kvar att plocka</h2>
+            <span id="remaining-count"></span>
+          </div>
           <div class="card empty-state" id="empty" hidden>
-            <span class="empty-mark" aria-hidden="true"></span>
+            <svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg>
             <h3 id="empty-title"></h3>
             <p id="empty-text"></p>
           </div>
           <div id="items"></div>
         </section>
 
-        <div class="notice" id="undo-panel" hidden>
+        <details class="completed" id="done-section" hidden>
+          <summary>
+            <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+            <span id="done-count"></span><span class="show-done"></span>
+            <svg class="icon done-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+          </summary>
+          <ul id="done" class="card item-list"></ul>
+          <button type="button" class="secondary" id="clear">Rensa plockade</button>
+        </details>
+
+        <div class="notice card" id="undo-panel" hidden>
           <p id="notice" role="status"></p>
           <button type="button" class="secondary" id="undo">Ångra</button>
         </div>
-
-        <details class="card completed" id="done-section" hidden>
-          <summary><span>Plockat</span><span id="done-count"></span></summary>
-          <ul id="done" class="item-list"></ul>
-          <button type="button" class="secondary" id="clear">Rensa plockade</button>
-        </details>
-      </div>
+      </main>
     </div>
-  </main>
+
+    <footer class="action-bar">
+      <div class="wrap action-inner">
+        <button type="button" class="secondary" id="open-import"><svg class="icon" aria-hidden="true"><use href="#i-import"/></svg>Importera lista</button>
+        <button type="button" id="open-add"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till vara</button>
+      </div>
+    </footer>
+  </div>
+
+  <dialog id="add-dialog" aria-labelledby="add-title">
+    <form id="add" class="sheet">
+      <div class="dialog-header">
+        <h2 id="add-title">Lägg till vara</h2>
+        <button type="button" class="close-button secondary" id="close-add" aria-label="Stäng"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dialog-content">
+        <p id="add-error" class="error" role="alert" hidden></p>
+        <label for="name">Vara</label>
+        <input id="name" placeholder="Sök eller skriv en vara" maxlength="120" autocomplete="off" enterkeyhint="done" required>
+        <ul id="suggestions" aria-label="Varuförslag" hidden></ul>
+        <label for="category">Avdelning</label>
+        <select id="category"></select>
+      </div>
+      <div class="dialog-actions"><button type="submit"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till vara</button></div>
+    </form>
+  </dialog>
 
   <dialog id="route-dialog" aria-labelledby="route-title">
-    <form id="route">
+    <form id="route" class="sheet">
       <div class="dialog-header">
         <h2 id="route-title">Butiksvarv</h2>
-        <button type="button" class="secondary" id="close-route">Stäng</button>
+        <button type="button" class="close-button secondary" id="close-route" aria-label="Stäng"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
       </div>
-      <p id="route-error" class="error" role="alert" hidden></p>
-      <label for="store-name">Butikens namn</label>
-      <input id="store-name" maxlength="80" required>
-      <label for="departments">Avdelningar</label>
-      <p class="hint" id="route-hint">Skriv en avdelning per rad, från entrén mot kassorna.</p>
-      <textarea id="departments" aria-describedby="route-hint" rows="9" required></textarea>
-      <div class="dialog-actions">
-        <button type="submit">Spara varv</button>
+      <div class="dialog-content">
+        <p id="route-error" class="error" role="alert" hidden></p>
+        <label for="store-name">Butikens namn</label>
+        <input id="store-name" maxlength="80" required>
+        <label for="departments">Avdelningar</label>
+        <p class="hint" id="route-hint">Skriv en avdelning per rad, från entrén mot kassorna.</p>
+        <textarea id="departments" aria-describedby="route-hint" rows="8" required></textarea>
+      </div>
+      <div class="dialog-actions route-actions">
         <button type="button" class="secondary" id="new-store">Kopiera till ny butik</button>
+        <button type="submit">Spara varv</button>
       </div>
     </form>
   </dialog>
 
   <dialog id="import-dialog" aria-labelledby="import-title">
-    <form id="import-form">
+    <form id="import-form" class="sheet">
       <div class="dialog-header">
-        <h2 id="import-title">Importera inköpslista</h2>
-        <button type="button" class="secondary" id="close-import">Stäng</button>
+        <div><h2 id="import-title">Importera lista</h2><p class="hint" id="import-hint">Klistra in din inköpslista. En vara per rad, med mängden först.</p></div>
+        <button type="button" class="close-button secondary" id="close-import" aria-label="Stäng"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
       </div>
-      <p id="import-error" class="error" role="alert" hidden></p>
-      <label for="import-text">Inköpslista från Pixel</label>
-      <p class="hint" id="import-hint">Klistra in listan med en vara per rad. Du får granska varorna före import.</p>
-      <textarea id="import-text" aria-describedby="import-hint" rows="7" required></textarea>
-      <ul class="import-preview" id="import-preview" aria-label="Varor att importera" hidden></ul>
-      <div class="dialog-actions">
-        <button type="submit" id="import-review">Granska varor</button>
-        <button type="button" id="import-confirm" hidden>Lägg till i listan</button>
+      <div class="dialog-content">
+        <p id="import-error" class="error" role="alert" hidden></p>
+        <label for="import-text">Inköpslista</label>
+        <textarea id="import-text" aria-describedby="import-hint" rows="4" placeholder="1860 g Kycklinglårfilé&#10;1 kg Morötter&#10;5 dl Vispgrädde" required></textarea>
+        <button type="submit" class="secondary" id="import-review"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Granska varor</button>
+        <section id="import-results" aria-labelledby="import-preview-title" hidden>
+          <div class="preview-heading"><h3 id="import-preview-title">Förhandsgranskning</h3><span id="import-count" role="status"></span></div>
+          <ul class="import-preview card" id="import-preview"></ul>
+          <p class="hint preview-hint">Varorna sorteras för din valda butik.</p>
+        </section>
+      </div>
+      <div class="dialog-actions" id="import-bottom" hidden>
+        <button type="button" id="import-confirm"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span id="import-confirm-text"></span></button>
       </div>
     </form>
   </dialog>

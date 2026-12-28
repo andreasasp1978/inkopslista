@@ -1,10 +1,10 @@
-# Inköpslista
+# Handla
 
 Lägg till en vara och välj avdelning. Under **Hantera butiksvarv** skriver du avdelningarna i den ordning du brukar gå, en per rad. Välj **Kopiera till ny butik** för att spara ett separat varv. Samma inköpslista sorteras efter den valda butiken. Varor vars avdelning saknas i det valda varvet hamnar under **Övrigt**. Ge motsvarande avdelningar samma namn i olika butiker för att varorna ska sorteras rätt.
 
 Listan och butiksvarven sparas lokalt på enheten.
 
-Välj **Klistra in inköpslista** för att importera flera varor samtidigt. Klistra in en vara per rad, granska avdelningarna och välj sedan **Lägg till**. Mängder följer med och kända varor sorteras enligt den valda butiken.
+Välj **Importera lista** och klistra in en vara per rad, med mängden först. Granska varorna, justera avdelning vid behov och välj sedan **Lägg till**. Dina avdelningsval sparas per butik.
 
 ## Publicera på GitHub Pages
 
@@ -17,7 +17,7 @@ Välj **Klistra in inköpslista** för att importera flera varor samtidigt. Klis
 
 ## Installera på mobilen
 
-Öppna Pages-länken i Safari på iPhone eller Chrome på Android. Välj **Lägg till på hemskärmen** i Safaris delningsmeny eller **Installera app** i Chromes meny. Öppna appen från hemskärmen medan du har internet och vänta tills den visar **Redo att användas offline**.
+Öppna Pages-länken i Safari på iPhone eller Chrome på Android. Välj **Lägg till på hemskärmen** i Safaris delningsmeny eller **Installera app** i Chromes meny. Öppna appen från hemskärmen medan du har internet och vänta tills den visar **Redo offline**.
 
 ## Prova lokalt
 

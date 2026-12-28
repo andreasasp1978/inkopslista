@@ -1,13 +1,13 @@
 {
-  "name": "Inköpslista",
-  "short_name": "Inköpslista",
+  "name": "Handla",
+  "short_name": "Handla",
   "lang": "sv",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#f6f7f7",
-  "background_color": "#f6f7f7",
+  "theme_color": "#FFF6EB",
+  "background_color": "#FFF6EB",
   "icons": [
     {
       "src": "./icon-192.png",

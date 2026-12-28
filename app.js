@@ -230,11 +230,23 @@ function catalogKey(name) {
 }
 
 function withoutQuantity(name) {
-  const amount = /\d+(?:[,.]\d+)?(?:\s*[-–]\s*\d+(?:[,.]\d+)?)?/;
-  const units = "(?:kg|g|liter|l|ml|dl|cl|st|paket|pkt|burkar?|förp\\.?|påse|påsar)";
-  const prefix = new RegExp(`^${amount.source}(?:\\s*${units}(?=\\s|$))?(?:\\s*[x×])?\\s+`, "u");
-  const suffix = new RegExp(`\\s*(?:[–—-]\\s*)?(?:\\(${amount.source}\\s*${units}\\)| ${amount.source}\\s*${units})$`, "u");
-  return name.trim().replace(prefix, "").replace(suffix, "").trim();
+  return itemParts(name).name;
+}
+
+const numberText = "(?:\\d{1,3}(?:[ \\u00a0\\u202f]\\d{3})+|\\d+)(?:[,.]\\d+|/\\d+)?";
+const amountText = `${numberText}(?:\\s*[–-]\\s*${numberText})?`;
+const unitText = "(?:kg|g|hg|mg|liter|l|ml|dl|cl|st|stycken|paket|pkt|burkar?|förp\\.?|förpackningar?|pås[ae]r?|flaskor?|flaska|msk|tsk|knipp[ea]n?|nypor?|nypa|klyftor?|klyfta)";
+const leadingQuantity = new RegExp(`^(${amountText}(?:\\s*[x×]\\s*${amountText})?(?:\\s*${unitText}\\b\\.?)?|[½¼¾](?:\\s*${unitText}\\b)?)(?:\\s*[x×])?\\s+(.+)$`, "iu");
+const trailingQuantity = new RegExp(`^(.+?)(?:\\s*[-–—]\\s*|\\s+)(?:\\((${amountText}\\s*${unitText}\\.?)\\)|(${amountText}\\s*${unitText}\\.?))$`, "iu");
+
+function itemParts(text) {
+  const original = text.trim();
+  if (groceryCatalog.has(normalize(original))) return { name: original, quantity: "" };
+  const leading = original.match(leadingQuantity);
+  if (leading) return { name: leading[2].trim(), quantity: leading[1] };
+  const trailing = original.match(trailingQuantity);
+  if (trailing) return { name: trailing[1].trim(), quantity: trailing[2] || trailing[3] };
+  return { name: original, quantity: "" };
 }
 
 function itemDepartment(name, category, store) {
@@ -282,14 +294,12 @@ const categoryInput = byId("category");
 const suggestions = byId("suggestions");
 const routeDialog = byId("route-dialog");
 const importDialog = byId("import-dialog");
+const addDialog = byId("add-dialog");
 let clearedItems = [];
 let suggestedCategory = false;
 let manualCategory = false;
 const collapsedDepartments = new Set();
 
-function updateCategorySummary() {
-  byId("category-summary").textContent = categoryInput.value || "Utan avdelning";
-}
 let reviewedItems = [];
 
 function clearSuggestions() {
@@ -300,7 +310,6 @@ function clearSuggestions() {
 function resetSuggestedCategory() {
   if (suggestedCategory) categoryInput.value = "";
   suggestedCategory = false;
-  updateCategorySummary();
 }
 
 nameInput.addEventListener("input", () => {
@@ -314,7 +323,6 @@ nameInput.addEventListener("input", () => {
   if (remembered && !manualCategory) {
     categoryInput.value = remembered;
     suggestedCategory = true;
-    updateCategorySummary();
   }
   const learnedSuggestions = Object.entries(store.learnedDepartments || {})
     .filter(([key, { category }]) => !groceryCatalog.has(key) && store.route.includes(category))
@@ -345,7 +353,6 @@ nameInput.addEventListener("input", () => {
         categoryInput.value = department;
         suggestedCategory = true;
       }
-      updateCategorySummary();
       clearSuggestions();
       nameInput.focus();
     });
@@ -365,7 +372,6 @@ byId("add").addEventListener("keydown", (event) => {
 categoryInput.addEventListener("change", () => {
   suggestedCategory = false;
   manualCategory = true;
-  updateCategorySummary();
 });
 
 function renderStore() {
@@ -373,6 +379,7 @@ function renderStore() {
   const store = activeStore();
   byId("store").replaceChildren(...state.stores.map((entry) => new Option(entry.name, entry.id)));
   byId("store").value = store.id;
+  byId("store-current").textContent = store.name;
   byId("store-name").value = store.name;
   byId("departments").value = store.route.join("\n");
   const category = byId("category");
@@ -380,8 +387,40 @@ function renderStore() {
   category.replaceChildren(new Option("Utan avdelning", ""),
     ...store.route.map((name) => new Option(name, name)));
   category.value = store.route.includes(previous) ? previous : "";
-  updateCategorySummary();
   clearSuggestions();
+}
+
+function icon(name, className = "icon") {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", className);
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", `#i-${name}`);
+  svg.append(use);
+  return svg;
+}
+
+function departmentIcon(category) {
+  const name = normalize(category);
+  if (/frukt|grönt|grönsak|färska kryddor|blommor/.test(name)) return "leaf";
+  if (/mejeri|ost|ägg/.test(name)) return "milk";
+  if (/frys|glass/.test(name)) return "snow";
+  if (/kött|fågel|fisk|chark|delikatess/.test(name)) return "fish";
+  if (/bröd|bageri/.test(name)) return "bread";
+  if (/dryck/.test(name)) return "bottle";
+  if (/skafferi|konserv|taco|kaffe/.test(name)) return "jar";
+  return "bag";
+}
+
+function itemText(text) {
+  const { name, quantity } = itemParts(text);
+  const title = document.createElement("span");
+  title.className = "item-name";
+  title.textContent = name;
+  const amount = document.createElement("span");
+  amount.className = "quantity";
+  amount.textContent = quantity;
+  return [title, amount];
 }
 
 function row(item) {
@@ -391,9 +430,7 @@ function row(item) {
   checkbox.type = "checkbox";
   checkbox.checked = item.done;
   checkbox.dataset.id = item.id;
-  const name = document.createElement("span");
-  name.textContent = item.name;
-  label.append(checkbox, name);
+  label.append(checkbox, ...itemText(item.name));
   li.append(label);
   return li;
 }
@@ -408,28 +445,23 @@ function renderItems() {
     groups.get(itemDepartment(item.name, item.category, store)).push(item);
   }
   items.replaceChildren();
-  const count = byId("count");
-  count.textContent = state.items.length
-    ? `${completed.length} av ${state.items.length} plockade`
-    : "";
+  byId("count").textContent = `${completed.length} av ${state.items.length} plockade`;
+  byId("remaining-count").textContent = pending.length === 1 ? "1 vara" : `${pending.length} varor`;
   const progress = byId("progress");
-  progress.hidden = !state.items.length;
   progress.max = state.items.length || 1;
   progress.value = completed.length;
-  const progressRing = byId("progress-ring");
-  progressRing.hidden = progress.hidden;
-  progressRing.style.setProperty("--completion", `${100 * progress.value / progress.max}%`);
+  byId("percent").textContent = `${Math.round(100 * completed.length / progress.max)} %`;
   const empty = byId("empty");
   empty.hidden = pending.length > 0;
   empty.toggleAttribute("data-complete", completed.length > 0);
   byId("empty-title").textContent = completed.length ? "Allt är plockat" : "Listan är tom";
   byId("empty-text").textContent = completed.length
-    ? "Du kan rensa varorna under Plockat."
-    : "Skriv en vara för att börja handla.";
+    ? "Under Plockat kan du återställa eller rensa varor."
+    : "Lägg till en vara eller importera en lista.";
   for (const [category, group] of groups) {
     if (!group.length) continue;
     const section = document.createElement("details");
-    section.className = "department";
+    section.className = "department card";
     const sectionKey = JSON.stringify([store.id, category]);
     section.open = !collapsedDepartments.has(sectionKey);
     section.addEventListener("toggle", () => {
@@ -443,17 +475,16 @@ function renderItems() {
     remaining.className = "department-count";
     remaining.textContent = group.length;
     remaining.setAttribute("aria-label", `${group.length} kvar`);
-    heading.append(remaining);
     const list = document.createElement("ul");
     list.className = "item-list";
     list.append(...group.map(row));
-    summary.append(heading);
+    summary.append(icon(departmentIcon(category)), heading, remaining, icon("chevron"));
     section.append(summary, list);
     items.append(section);
   }
   byId("done").replaceChildren(...completed.map(row));
   byId("done-section").hidden = !completed.length;
-  byId("done-count").textContent = completed.length;
+  byId("done-count").textContent = `Plockat (${completed.length})`;
   if (!completed.length) byId("done-section").open = false;
 }
 
@@ -475,6 +506,12 @@ byId("manage-route").addEventListener("click", () => {
 });
 
 byId("close-route").addEventListener("click", () => routeDialog.close());
+byId("open-add").addEventListener("click", () => {
+  byId("add-error").hidden = true;
+  addDialog.showModal();
+  nameInput.focus();
+});
+byId("close-add").addEventListener("click", () => addDialog.close());
 
 const importText = byId("import-text");
 const importPreview = byId("import-preview");
@@ -484,12 +521,15 @@ const importError = byId("import-error");
 function resetImportPreview() {
   reviewedItems = [];
   importPreview.replaceChildren();
-  importPreview.hidden = true;
-  importConfirm.hidden = true;
+  byId("import-results").hidden = true;
+  byId("import-bottom").hidden = true;
   importError.hidden = true;
 }
 
-byId("open-import").addEventListener("click", () => importDialog.showModal());
+byId("open-import").addEventListener("click", () => {
+  resetImportPreview();
+  importDialog.showModal();
+});
 byId("close-import").addEventListener("click", () => importDialog.close());
 importText.addEventListener("input", resetImportPreview);
 
@@ -514,8 +554,13 @@ byId("import-form").addEventListener("submit", (event) => {
   }
   for (const item of reviewedItems) {
     const row = document.createElement("li");
-    const label = document.createElement("label");
-    label.textContent = item.name;
+    const preview = document.createElement("div");
+    preview.className = "preview-item";
+    const mark = document.createElement("span");
+    mark.className = "preview-mark";
+    mark.append(icon("check"));
+    const text = document.createElement("div");
+    const [title, amount] = itemText(item.name);
     const department = document.createElement("select");
     department.setAttribute("aria-label", `Avdelning för ${item.name}`);
     department.append(new Option("Övrigt", ""), ...store.route.map((name) => new Option(name, name)));
@@ -524,12 +569,16 @@ byId("import-form").addEventListener("submit", (event) => {
       item.category = department.value;
       item.manual = true;
     });
-    row.append(label, department);
+    text.append(title, department);
+    preview.append(mark, text, amount);
+    row.append(preview);
     importPreview.append(row);
   }
-  importPreview.hidden = false;
-  importConfirm.hidden = false;
-  importConfirm.textContent = reviewedItems.length === 1 ? "Lägg till 1 vara" : `Lägg till ${reviewedItems.length} varor`;
+  byId("import-results").hidden = false;
+  byId("import-bottom").hidden = false;
+  byId("import-count").textContent = `${reviewedItems.length} hittade`;
+  byId("import-confirm-text").textContent = reviewedItems.length === 1 ? "Lägg till 1 vara" : `Lägg till ${reviewedItems.length} varor`;
+  byId("import-preview-title").scrollIntoView?.({ block: "nearest" });
 });
 
 importConfirm.addEventListener("click", () => {
@@ -580,14 +629,14 @@ byId("add").addEventListener("submit", (event) => {
   if (!name) return;
   const item = { id: crypto.randomUUID(), name, category: categoryInput.value, done: false };
   const stores = storesWithChoices(manualCategory || (!suggestedCategory && item.category) ? [item] : []);
-  if (save({ ...state, stores, items: [...state.items, item] })) {
+  if (save({ ...state, stores, items: [...state.items, item] }, byId("add-error"))) {
     input.value = "";
     if (manualCategory) categoryInput.value = "";
     manualCategory = false;
     resetSuggestedCategory();
     clearSuggestions();
     renderItems();
-    input.focus();
+    addDialog.close();
   }
 });
 
@@ -644,7 +693,7 @@ async function enableOffline() {
   try {
     const registration = await navigator.serviceWorker.register("./sw.js");
     const ready = () => {
-      status.textContent = "Redo att användas offline";
+      status.textContent = "Redo offline";
       status.dataset.ready = "";
     };
     if (registration.active) {
