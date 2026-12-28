@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f7f7">
+  <link rel="manifest" href="./app.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+  <title>Inköpslista</title>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <h1>Inköpslista</h1>
+      <p id="offline" role="status"></p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="store-bar">
+      <div class="store-field">
+        <label for="store">Butik</label>
+        <select id="store"></select>
+      </div>
+      <button type="button" class="secondary" id="manage-route">Butiksvarv</button>
+    </div>
+
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <div class="workspace">
+      <form class="composer" id="add">
+        <label class="visually-hidden" for="name">Lägg till vara</label>
+        <div class="add-row">
+          <input id="name" placeholder="Sök eller skriv en vara" maxlength="120" autocomplete="off" enterkeyhint="done" required>
+          <button type="submit" class="add-button"><span aria-hidden="true">+</span> Lägg till</button>
+        </div>
+        <ul id="suggestions" aria-label="Varuförslag" hidden></ul>
+        <div class="composer-options">
+          <details class="category-field">
+            <summary><span id="category-summary">Utan avdelning</span></summary>
+            <label class="visually-hidden" for="category">Avdelning</label>
+            <select id="category"></select>
+          </details>
+          <button type="button" class="secondary import-button" id="open-import">Klistra in lista</button>
+        </div>
+      </form>
+
+      <div class="shopping-list">
+        <section class="list-section" aria-labelledby="list-title">
+          <div class="list-header">
+            <div class="list-heading">
+              <h2 id="list-title" tabindex="-1">Kvar att plocka</h2>
+              <p id="count" role="status"></p>
+            </div>
+            <div id="progress-ring" aria-hidden="true" hidden></div>
+          </div>
+          <progress id="progress" aria-label="Varor plockade" hidden></progress>
+          <div class="card empty-state" id="empty" hidden>
+            <span class="empty-mark" aria-hidden="true"></span>
+            <h3 id="empty-title"></h3>
+            <p id="empty-text"></p>
+          </div>
+          <div id="items"></div>
+        </section>
+
+        <div class="notice" id="undo-panel" hidden>
+          <p id="notice" role="status"></p>
+          <button type="button" class="secondary" id="undo">Ångra</button>
+        </div>
+
+        <details class="card completed" id="done-section" hidden>
+          <summary><span>Plockat</span><span id="done-count"></span></summary>
+          <ul id="done" class="item-list"></ul>
+          <button type="button" class="secondary" id="clear">Rensa plockade</button>
+        </details>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="route-dialog" aria-labelledby="route-title">
+    <form id="route">
+      <div class="dialog-header">
+        <h2 id="route-title">Butiksvarv</h2>
+        <button type="button" class="secondary" id="close-route">Stäng</button>
+      </div>
+      <p id="route-error" class="error" role="alert" hidden></p>
+      <label for="store-name">Butikens namn</label>
+      <input id="store-name" maxlength="80" required>
+      <label for="departments">Avdelningar</label>
+      <p class="hint" id="route-hint">Skriv en avdelning per rad, från entrén mot kassorna.</p>
+      <textarea id="departments" aria-describedby="route-hint" rows="9" required></textarea>
+      <div class="dialog-actions">
+        <button type="submit">Spara varv</button>
+        <button type="button" class="secondary" id="new-store">Kopiera till ny butik</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <form id="import-form">
+      <div class="dialog-header">
+        <h2 id="import-title">Importera inköpslista</h2>
+        <button type="button" class="secondary" id="close-import">Stäng</button>
+      </div>
+      <p id="import-error" class="error" role="alert" hidden></p>
+      <label for="import-text">Inköpslista från Pixel</label>
+      <p class="hint" id="import-hint">Klistra in listan med en vara per rad. Du får granska varorna före import.</p>
+      <textarea id="import-text" aria-describedby="import-hint" rows="7" required></textarea>
+      <ul class="import-preview" id="import-preview" aria-label="Varor att importera" hidden></ul>
+      <div class="dialog-actions">
+        <button type="submit" id="import-review">Granska varor</button>
+        <button type="button" id="import-confirm" hidden>Lägg till i listan</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
