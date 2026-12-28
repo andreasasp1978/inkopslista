@@ -349,7 +349,7 @@ dialog::backdrop { background: #191b1c99; }
 }
 .import-preview li { padding: .5rem 0; overflow-wrap: anywhere; }
 .import-preview li + li { border-top: 1px solid var(--line); }
-.import-preview small { display: block; color: var(--muted); }
+.import-preview label { display: block; margin-bottom: .25rem; font-weight: 650; }
 .hint { color: var(--muted); font-size: .85rem; margin-bottom: .35rem; }
 .dialog-actions { margin-top: .65rem; }
 

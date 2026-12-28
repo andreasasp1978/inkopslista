@@ -1,5 +1,5 @@
 const cachePrefix = `inkopslista-${self.registration.scope}-`;
-const cacheName = `${cachePrefix}v12`;
+const cacheName = `${cachePrefix}v13`;
 const files = [
   "./index.html", "./style.css", "./app.js", "./app.webmanifest",
   "./icon-192.png", "./icon-512.png",

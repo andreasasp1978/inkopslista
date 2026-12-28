@@ -226,16 +226,20 @@ const activeStore = () => state.stores.find((store) => store.id === state.select
 
 function catalogKey(name) {
   const key = normalize(name);
-  if (groceryCatalog.has(key)) return key;
+  return groceryCatalog.has(key) ? key : normalize(withoutQuantity(name));
+}
+
+function withoutQuantity(name) {
   const amount = /\d+(?:[,.]\d+)?(?:\s*[-–]\s*\d+(?:[,.]\d+)?)?/;
   const units = "(?:kg|g|liter|l|ml|dl|cl|st|paket|pkt|burkar?|förp\\.?|påse|påsar)";
   const prefix = new RegExp(`^${amount.source}(?:\\s*${units}(?=\\s|$))?(?:\\s*[x×])?\\s+`, "u");
   const suffix = new RegExp(`\\s*(?:[–—-]\\s*)?(?:\\(${amount.source}\\s*${units}\\)| ${amount.source}\\s*${units})$`, "u");
-  return key.replace(prefix, "").replace(suffix, "").trim();
+  return name.trim().replace(prefix, "").replace(suffix, "").trim();
 }
 
 function itemDepartment(name, category, store) {
   const key = catalogKey(name);
+  if (category && category === rememberedDepartment(name, store)) return category;
   const standard = groceryCatalog.get(key)?.category;
   const coop = coopDepartments.get(key) ??
     (standard === "Kött och fisk" ? "Förpackat kött, kyckling och bacon" : standard);
@@ -249,6 +253,30 @@ function itemDepartment(name, category, store) {
   }
   return routeMatch(category) || "";
 }
+
+function rememberedDepartment(name, store) {
+  const learned = store.learnedDepartments;
+  const key = catalogKey(name);
+  const category = learned && Object.hasOwn(learned, key) ? learned[key].category : "";
+  return store.route.includes(category) ? category : "";
+}
+
+function departmentSuggestion(name, store) {
+  const known = groceryCatalog.get(catalogKey(name));
+  return rememberedDepartment(name, store) || itemDepartment(name, known?.category, store);
+}
+
+function storesWithChoices(choices) {
+  if (!choices.length) return state.stores;
+  const store = activeStore();
+  const learnedDepartments = { ...store.learnedDepartments };
+  for (const { name, category } of choices) {
+    const key = catalogKey(name);
+    if (category && key) learnedDepartments[key] = { name: withoutQuantity(name), category };
+    else delete learnedDepartments[key];
+  }
+  return state.stores.map((entry) => entry.id === store.id ? { ...store, learnedDepartments } : entry);
+}
 const nameInput = byId("name");
 const categoryInput = byId("category");
 const suggestions = byId("suggestions");
@@ -256,6 +284,7 @@ const routeDialog = byId("route-dialog");
 const importDialog = byId("import-dialog");
 let clearedItems = [];
 let suggestedCategory = false;
+let manualCategory = false;
 const collapsedDepartments = new Set();
 
 function updateCategorySummary() {
@@ -280,19 +309,30 @@ nameInput.addEventListener("input", () => {
   const query = normalize(nameInput.value);
   if (query.length < 2) return;
 
+  const store = activeStore();
+  const remembered = rememberedDepartment(nameInput.value, store);
+  if (remembered && !manualCategory) {
+    categoryInput.value = remembered;
+    suggestedCategory = true;
+    updateCategorySummary();
+  }
+  const learnedSuggestions = Object.entries(store.learnedDepartments || {})
+    .filter(([key, { category }]) => !groceryCatalog.has(key) && store.route.includes(category))
+    .map(([, item]) => item);
+  const available = [...grocerySuggestions, ...learnedSuggestions];
   const startsWithQuery = ({ name }) => normalize(name).startsWith(query);
   const matches = [
-    ...grocerySuggestions.filter(startsWithQuery),
-    ...grocerySuggestions.filter((entry) => !startsWithQuery(entry) && normalize(entry.name).includes(query)),
+    ...available.filter(startsWithQuery),
+    ...available.filter((entry) => !startsWithQuery(entry) && normalize(entry.name).includes(query)),
   ].slice(0, 6);
-  for (const { name, category } of matches) {
+  for (const { name } of matches) {
     const item = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
     const title = document.createElement("span");
     title.textContent = name;
     button.append(title);
-    const department = itemDepartment(name, category, activeStore());
+    const department = departmentSuggestion(name, store);
     if (department) {
       const subtitle = document.createElement("small");
       subtitle.textContent = department;
@@ -300,6 +340,7 @@ nameInput.addEventListener("input", () => {
     }
     button.addEventListener("click", () => {
       nameInput.value = name;
+      manualCategory = false;
       if (department) {
         categoryInput.value = department;
         suggestedCategory = true;
@@ -323,10 +364,12 @@ byId("add").addEventListener("keydown", (event) => {
 
 categoryInput.addEventListener("change", () => {
   suggestedCategory = false;
+  manualCategory = true;
   updateCategorySummary();
 });
 
 function renderStore() {
+  manualCategory = false;
   const store = activeStore();
   byId("store").replaceChildren(...state.stores.map((entry) => new Option(entry.name, entry.id)));
   byId("store").value = store.id;
@@ -462,20 +505,26 @@ byId("import-form").addEventListener("submit", (event) => {
     const name = line.replace(/^(?:[-*+•]|\d+[.)])\s+/u, "")
       .replace(/^(?:\[[ xX]\]|[☐☑✓])\s*/u, "").replace(/\*\*/gu, "").trim();
     if (!name || name.endsWith(":") || headings.has(normalize(name))) continue;
-    const known = groceryCatalog.get(catalogKey(name));
-    const category = itemDepartment(name, known?.category, store);
+    const category = departmentSuggestion(name, store);
     reviewedItems.push({ name, category });
   }
   if (!reviewedItems.length) {
     showError("Jag hittade inga varurader. Klistra in en vara per rad.", importError);
     return;
   }
-  for (const { name, category } of reviewedItems) {
+  for (const item of reviewedItems) {
     const row = document.createElement("li");
-    row.textContent = name;
-    const department = document.createElement("small");
-    department.textContent = category || "Övrigt";
-    row.append(department);
+    const label = document.createElement("label");
+    label.textContent = item.name;
+    const department = document.createElement("select");
+    department.setAttribute("aria-label", `Avdelning för ${item.name}`);
+    department.append(new Option("Övrigt", ""), ...store.route.map((name) => new Option(name, name)));
+    department.value = item.category;
+    department.addEventListener("change", () => {
+      item.category = department.value;
+      item.manual = true;
+    });
+    row.append(label, department);
     importPreview.append(row);
   }
   importPreview.hidden = false;
@@ -485,8 +534,9 @@ byId("import-form").addEventListener("submit", (event) => {
 
 importConfirm.addEventListener("click", () => {
   if (!reviewedItems.length) return;
-  const imported = reviewedItems.map((item) => ({ ...item, id: crypto.randomUUID(), done: false }));
-  if (save({ ...state, items: [...state.items, ...imported] }, importError)) {
+  const imported = reviewedItems.map(({ name, category }) => ({ name, category, id: crypto.randomUUID(), done: false }));
+  const stores = storesWithChoices(reviewedItems.filter((item) => item.manual));
+  if (save({ ...state, stores, items: [...state.items, ...imported] }, importError)) {
     importText.value = "";
     resetImportPreview();
     renderItems();
@@ -512,7 +562,7 @@ byId("route").addEventListener("submit", (event) => {
   }
   const creating = event.currentTarget.dataset.newStore === "true";
   const id = creating ? crypto.randomUUID() : state.selected;
-  const store = { id, name, route };
+  const store = creating ? { id, name, route } : { ...activeStore(), name, route };
   const stores = creating ? [...state.stores, store] :
     state.stores.map((entry) => entry.id === id ? store : entry);
   if (save({ ...state, stores, selected: id }, byId("route-error"))) {
@@ -529,8 +579,11 @@ byId("add").addEventListener("submit", (event) => {
   const name = input.value.trim();
   if (!name) return;
   const item = { id: crypto.randomUUID(), name, category: categoryInput.value, done: false };
-  if (save({ ...state, items: [...state.items, item] })) {
+  const stores = storesWithChoices(manualCategory || (!suggestedCategory && item.category) ? [item] : []);
+  if (save({ ...state, stores, items: [...state.items, item] })) {
     input.value = "";
+    if (manualCategory) categoryInput.value = "";
+    manualCategory = false;
     resetSuggestedCategory();
     clearSuggestions();
     renderItems();
